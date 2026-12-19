@@ -3,6 +3,13 @@ import AlipaySDK
 
 public class ExpoAlipayModule: Module {
     static var moduleInstance: ExpoAlipayModule?
+    private var pendingPayPromise: Promise?
+
+    func handlePayResult(_ result: [String: Any]) {
+        pendingPayPromise?.resolve(result)
+        pendingPayPromise = nil
+        sendEvent("onPayResult", result)
+    }
     
   public func definition() -> ModuleDefinition {
       Name("ExpoAlipay")
@@ -23,15 +30,14 @@ public class ExpoAlipayModule: Module {
       }
       
       AsyncFunction("pay") { (options: PayOptions, promise: Promise) in
+          self.pendingPayPromise = promise
           AlipaySDK.defaultService()
               .payOrder(options.orderInfo,
                         fromScheme: options.scheme ?? "",
-                        fromUniversalLink: options.universalLink) { result in
-                  let resultDict = (result as? [String: Any]) ?? [:]
-                  promise.resolve(resultDict)
-                  // H5 支付场景：回调会被调用，发送事件
-                  // App 支付场景：回调不会被调用，通过 AppLifecycleDelegate 发送事件
-                  self.sendEvent("onPayResult", resultDict)
+                        fromUniversalLink: options.universalLink) { [weak self] result in
+                  // H5 支付场景：回调会被调用，发送事件并 resolve promise
+                  // App 支付场景：回调不会被调用，通过 AppLifecycleDelegate 发送事件并 resolve promise
+                  self?.handlePayResult((result as? [String: Any]) ?? [:])
               }
       }
       
