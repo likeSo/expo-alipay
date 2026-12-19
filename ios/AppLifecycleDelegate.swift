@@ -21,9 +21,10 @@ public class AppLifecycleDelegate: ExpoAppDelegateSubscriber {
     public func application(_ application: UIApplication,
                             continue userActivity: NSUserActivity,
                             restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
-        return AFServiceCenter.handleOpenUniversalLink(userActivity) { result in
-            self.emitPayResult(result)
+        AlipaySDK.defaultService().handleOpenUniversalLink(userActivity) { [weak self] result in
+            self?.emitPayResult(result)
         }
+        return true
     }
 
     private func handleOpenURL(_ url: URL) -> Bool {
@@ -43,7 +44,7 @@ public class AppLifecycleDelegate: ExpoAppDelegateSubscriber {
     }
 
     private func emitPayResult(_ result: Any?) {
-        ExpoAlipayModule.moduleInstance?.sendEvent("onPayResult", (result as? [String: Any]) ?? [:])
+        ExpoAlipayModule.moduleInstance?.handlePayResult((result as? [String: Any]) ?? [:])
     }
 
     private func emitAuthResult(_ result: Any?) {
