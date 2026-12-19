@@ -2,3 +2,4 @@
 // and on native platforms to ExpoAlipayModule.ts
 export { default } from './ExpoAlipayModule';
 export * from  './ExpoAlipay.types';
+export * from './hooks';

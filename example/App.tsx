@@ -1,11 +1,12 @@
 import { useEvent } from 'expo';
-import ExpoAlipay from 'expo-alipay';
+import ExpoAlipay, { useDebugLogger, usePay, useAuth } from 'expo-alipay';
 import { Alert, Button, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 export default function App() {
   const onPayResultPayload = useEvent(ExpoAlipay, 'onPayResult');
   const onAuthResultPayload = useEvent(ExpoAlipay, 'onAuthResult');
   const onLogPayload = useEvent(ExpoAlipay, 'onLog');
+  useDebugLogger();
 
   const handlePay = async () => {
     try {

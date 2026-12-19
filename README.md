@@ -42,37 +42,55 @@ import type {
 } from "expo-alikit";
 ```
 
-## 支付
-
 ```ts
 /// 安卓Only，防黑产操作，推荐在调用支付前调用此方法。
 /// https://opendocs.alipay.com/open/00dn75?pathHash=22ed0058#%E5%95%86%E6%88%B7appId%E6%B3%A8%E5%86%8C
 await ExpoAlipay.registerApp(appId);
+```
 
-/// scheme和universalLink需要与app.json中的配置保持一致，仅iOS上需要提供这两个字段。
-const result = await ExpoAlipay.pay({
+## 支付
+
+```ts
+import { usePay } from "expo-alikit";
+
+const { pay, result } = usePay();
+
+// scheme和universalLink需要与app.json中的配置保持一致，仅iOS上需要提供这两个字段。
+await pay({
   orderInfo: "orderString",
   scheme: undefined,
   universalLink: undefined,
 });
+
+// result 是最新的支付结果事件 payload，会在 onPayResult 事件触发时自动更新
+console.log("支付结果:", result);
 ```
 
-获取支付结果有两种办法。对于安卓平台，`pay`方法会直接返回支付结果，同时也会发布一条`onPayResult`事件。对于iOS平台，`pay`方法也会返回支付结果（但仅在 H5 支付场景下），**建议统一通过`onPayResult`事件来获取支付结果**。
+对于安卓平台，`pay` 方法会直接返回支付结果，同时也会发布一条 `onPayResult` 事件。对于iOS平台，`pay` 方法也会返回支付结果（但仅在 H5 支付场景下），**建议统一通过 hook 返回的** **`result`** **来获取支付结果**。
 
 ## 授权登录
 
 ```ts
-/// scheme和universalLink需要与app.json中的配置保持一致，仅iOS上需要提供这两个字段。
-const result = await ExpoAlipay.auth({
+import { useAuth } from "expo-alikit";
+
+const { auth, result } = useAuth();
+
+// scheme和universalLink需要与app.json中的配置保持一致，仅iOS上需要提供这两个字段。
+await auth({
   authInfo: "authString",
   scheme: undefined,
   universalLink: undefined,
 });
+
+// result 是最新的授权结果事件 payload，会在 onAuthResult 事件触发时自动更新
+console.log("授权结果:", result);
 ```
 
-获取授权结果有两种办法。对于安卓平台，`auth`方法会直接返回授权结果，同时也会发布一条`onAuthResult`事件。对于iOS平台，`auth`方法也会返回授权结果（但仅在 H5 授权场景下），**建议统一通过`onAuthResult`事件来获取授权结果**。
+对于安卓平台，`auth` 方法会直接返回授权结果，同时也会发布一条 `onAuthResult` 事件。对于iOS平台，`auth` 方法也会返回授权结果（但仅在 H5 授权场景下），**建议统一通过 hook 返回的** **`result`** **来获取授权结果**。
 
 ## 事件监听
+
+`usePay` 和 `useAuth` 这两个 hook 内部已经使用 `useEvent` 监听了对应的结果事件，组件卸载时会自动清理监听。如果你需要直接监听底层事件（如日志），可以使用 `useEvent`：
 
 ```ts
 import ExpoAlipay from "expo-alikit";
@@ -103,7 +121,18 @@ subscription.remove();
 
 ## 日志调试（iOS Only）
 
-iOS 平台支持开启支付宝 SDK 日志，用于调试：
+iOS 平台支持开启支付宝 SDK 日志，用于调试。使用 `useDebugLogger` hook 即可自动在挂载时开启日志、卸载时停止日志，并将日志打印到控制台：
+
+```ts
+import { useDebugLogger } from "expo-alikit";
+
+// 调用即开始监听日志，组件卸载时自动停止
+useDebugLogger();
+```
+
+日志会通过 `onLog` 事件发送到 JS 层，包含 `message` 和 `timestamp` 字段。
+
+如果需要手动控制，也可以直接调用底层方法：
 
 ```ts
 // 开始监听日志（建议仅在调试时使用）
@@ -112,17 +141,6 @@ await ExpoAlipay.startLog();
 // 停止监听日志
 await ExpoAlipay.stopLog();
 ```
-
-日志会通过 `onLog` 事件发送到 JS 层，包含 `message` 和 `timestamp` 字段。
-
-# 联系我
-
-QQ 群：682911244
-
-# Roadmap
-
-- [x] 给支付宝返回数据添加类型。
-- [x] iOS 日志转发到 JS 层。
 
 # API 参考
 
@@ -136,7 +154,7 @@ QQ 群：682911244
 
 **返回值**: SDK 版本字符串
 
----
+***
 
 ### `registerApp(appId: string): Promise<boolean>`
 
@@ -152,7 +170,7 @@ QQ 群：682911244
 
 **参考**: [支付宝官方文档](https://opendocs.alipay.com/open/00dn75?pathHash=22ed0058#%E5%95%86%E6%88%B7appId%E6%B3%A8%E5%86%8C)
 
----
+***
 
 ### `setSandboxMode(mode: 'sandbox' | 'online' | 'pre_sandbox'): Promise<void>`
 
@@ -167,7 +185,7 @@ QQ 群：682911244
   - `'online'`: 生产环境
   - `'pre_sandbox'`: 预发布环境
 
----
+***
 
 ### `pay(options: PayOptions): Promise<any>`
 
@@ -188,7 +206,7 @@ QQ 群：682911244
 
 **注意**: iOS 必须通过事件监听获取结果
 
----
+***
 
 ### `auth(options: AuthOptions): Promise<any>`
 
@@ -209,7 +227,7 @@ QQ 群：682911244
 
 **注意**: iOS 必须通过事件监听获取结果
 
----
+***
 
 ### `startLog(): Promise<void>`
 
@@ -219,7 +237,7 @@ QQ 群：682911244
 
 **说明**: 日志会通过 `onLog` 事件发送到 JS 层
 
----
+***
 
 ### `stopLog(): Promise<void>`
 
@@ -227,7 +245,81 @@ QQ 群：682911244
 
 **支持平台**: iOS（Android 为 no-op）
 
----
+***
+
+## Hooks
+
+Hooks 封装了常用方法与事件监听，组件卸载时会自动清理监听，无需手动调用 `addListener` / `remove`。
+
+### `usePay(): { pay: (options: PayOptions) => Promise<any>; result: PayResultEventPayload | null }`
+
+支付宝支付 Hook。
+
+**支持平台**: iOS, Android
+
+**行为**: 内部使用 `useEvent` 监听 `onPayResult` 事件，组件卸载时自动移除监听。
+
+**返回值**:
+
+- `pay(options)`: 发起支付的方法，参数与 `ExpoAlipay.pay` 一致
+- `result`: 最新的支付结果事件 payload（`null` 表示尚未收到事件）
+
+**参数** (`PayOptions`):
+
+- `orderInfo`: 订单信息字符串（由后端生成）
+- `scheme`: iOS URL Scheme，需与 app.json 配置一致
+- `universalLink`: iOS Universal Link，需与 app.json 配置一致
+
+***
+
+### `useAuth(): { auth: (options: AuthOptions) => Promise<any>; result: AuthResultEventPayload | null }`
+
+支付宝授权登录 Hook。
+
+**支持平台**: iOS, Android
+
+**行为**: 内部使用 `useEvent` 监听 `onAuthResult` 事件，组件卸载时自动移除监听。
+
+**返回值**:
+
+- `auth(options)`: 发起授权的方法，参数与 `ExpoAlipay.auth` 一致
+- `result`: 最新的授权结果事件 payload（`null` 表示尚未收到事件）
+
+**参数** (`AuthOptions`):
+
+- `authInfo`: 授权信息字符串（由后端生成）
+- `scheme`: iOS URL Scheme，需与 app.json 配置一致
+- `universalLink`: iOS Universal Link，需与 app.json 配置一致
+
+***
+
+### `useDebugLogger(): void`
+
+支付宝 SDK 日志调试 Hook（iOS Only）。
+
+**支持平台**: iOS（Android 为 no-op）
+
+**行为**:
+
+- 挂载时调用 `ExpoAlipay.startLog()` 开启日志
+- 卸载时调用 `ExpoAlipay.stopLog()` 停止日志
+- 内部使用 `useEvent` 监听 `onLog` 事件，将日志通过 `console.log` 打印到控制台
+
+**返回值**: 无
+
+**示例**:
+
+```ts
+import { useDebugLogger } from "expo-alikit";
+
+function DebugComponent() {
+  // 调用即开始监听日志，组件卸载时自动停止
+  useDebugLogger();
+  return null;
+}
+```
+
+***
 
 ## 事件
 
@@ -256,7 +348,7 @@ QQ 群：682911244
 - `6001`: 用户中途取消
 - `6002`: 网络连接出错
 
----
+***
 
 ### `onAuthResult`
 
@@ -274,7 +366,7 @@ QQ 群：682911244
 }
 ```
 
----
+***
 
 ### `onLog`
 
@@ -289,7 +381,7 @@ QQ 群：682911244
 }
 ```
 
----
+***
 
 ## 类型导出
 
@@ -304,23 +396,36 @@ import type {
 } from "expo-alikit";
 ```
 
----
+## Hooks 导出
+
+```typescript
+import { usePay, useAuth, useDebugLogger } from "expo-alikit";
+```
+
+***
 
 ## 平台差异说明
 
-| 功能     | iOS     | Android  | Web       |
-| -------- | ------- | -------- | --------- |
-| 支付     | ✅ 支持 | ✅ 支持  | ❌ 不支持 |
-| 授权     | ✅ 支持 | ✅ 支持  | ❌ 不支持 |
-| 获取版本 | ✅ 支持 | ✅ 支持  | ❌ 不支持 |
-| 注册应用 | ❌ 无需 | ✅ 支持  | ❌ 不支持 |
-| 沙箱模式 | ❌ 无需 | ✅ 支持  | ❌ 不支持 |
+| 功能     | iOS  | Android  | Web   |
+| ------ | ---- | -------- | ----- |
+| 支付     | ✅ 支持 | ✅ 支持     | ❌ 不支持 |
+| 授权     | ✅ 支持 | ✅ 支持     | ❌ 不支持 |
+| 获取版本   | ✅ 支持 | ✅ 支持     | ❌ 不支持 |
+| 注册应用   | ❌ 无需 | ✅ 支持     | ❌ 不支持 |
+| 沙箱模式   | ❌ 无需 | ✅ 支持     | ❌ 不支持 |
 | SDK 日志 | ✅ 支持 | ⚠️ No-op | ❌ 不支持 |
 
----
+***
 
 ## 相关链接
 
 - [支付宝开放平台](https://open.alipay.com/)
 - [支付宝 App 支付文档](https://opendocs.alipay.com/open/204/105051/)
 - [Expo Modules 文档](https://docs.expo.dev/modules/overview/)
+
+<br />
+
+# 联系我
+
+QQ 群：682911244，[Telegram](https://t.me/+1HSJX4o_TU42ZTk1)
+
